@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { draw, findPeople, makeRow } from '../.github/scripts/contributors.mjs';
-import { ROOT } from './helpers.mjs';
+import { ROOT, readRepoText } from './helpers.mjs';
 
 const REPO = 'Owner/pgs';
 const LIMIT = { timeout: 10_000 };
@@ -124,7 +124,7 @@ test('the program writes the file with the token of the run, or fails without on
 });
 
 test('every merge publishes the row at the address the README shows', () => {
-  const workflow = readFileSync(join(ROOT, '.github/workflows/pages.yml'), 'utf8').replace(/^\s*#.*$/gm, '');
+  const workflow = readRepoText('.github/workflows/pages.yml').replace(/^\s*#.*$/gm, '');
   assert.match(workflow, /^on:\n  push:\n    branches: \[main\]\n  workflow_dispatch:$/m, 'no path filter: any merge can bring a new person');
   assert.match(workflow, /run: node \.github\/scripts\/contributors\.mjs _site\/contributors\.svg\n\s+env:\n\s+GITHUB_TOKEN: \$\{\{ github\.token \}\}/);
   assert.equal(workflow.match(/github\.token/g).length, 1, 'only that step gets the token');

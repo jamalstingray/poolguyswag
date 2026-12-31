@@ -221,7 +221,7 @@ test('bin plan / exec --demo: decision, reasons, and never an execution', (t) =>
 
 test('skill: --print shows the SKILL.md that tells agents how to route', async () => {
   const skill = readSkill();
-  assert.match(skill, /^---\nname: poolguyswag\ndescription: .+\n---\n/);
+  assert.match(skill.replaceAll('\r\n', '\n'), /^---\nname: poolguyswag\ndescription: .+\n---\n/);
   assert.match(skill, /node bin\/poolguyswag\.mjs plan "<task>" --type .* --complexity .* --json/);
   assert.doesNotMatch(skill, /npx poolguyswag/); // an agent must not fetch it on its own
   assert.match(skill, /Never use reserve credits/);
@@ -233,7 +233,7 @@ test('skill: --print shows the SKILL.md that tells agents how to route', async (
 test('skill: --install copies to the agent directory and never overwrites silently', async (t) => {
   const home = tempDir(t);
   const claudeFile = join(home, '.claude', 'skills', 'poolguyswag', 'SKILL.md');
-  assert.deepEqual(await runCli(['skill', '--install', 'claude'], { home }), { code: 0, stdout: 'skill installed: ~/.claude/skills/poolguyswag/SKILL.md\n', stderr: '' });
+  assert.deepEqual(await runCli(['skill', '--install', 'claude'], { home }), { code: 0, stdout: `skill installed: ${join('~', '.claude', 'skills', 'poolguyswag', 'SKILL.md')}\n`, stderr: '' });
   assert.equal(readFileSync(claudeFile, 'utf8'), readSkill());
   assert.match((await runCli(['skill', '--install', 'claude'], { home })).stdout, /^skill unchanged: /);
 

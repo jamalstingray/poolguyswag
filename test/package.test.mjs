@@ -1,14 +1,13 @@
 // Package metadata and docs: what the SPEC fixes, and README samples that match real output.
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { DEFAULT_CONFIG } from '../src/config.mjs';
 import { BUILTIN_POOL_IDS, PROVIDERS } from '../src/model.mjs';
 import { COMMAND_HELP } from '../src/help.mjs';
-import { ROOT, runCli } from './helpers.mjs';
+import { ROOT, readRepoText as read, runCli } from './helpers.mjs';
 
-const read = (name) => readFileSync(join(ROOT, name), 'utf8');
 const pkg = JSON.parse(read('package.json'));
 
 test('package.json: bins, ESM, Node >= 22, Apache-2.0, zero dependencies, no funding', () => {
