@@ -18,6 +18,7 @@ export class McpParamError extends Error {
 export const MCP_TOOLS = Object.freeze([
   {
     name: 'pgs_budget',
+    annotations: { title: 'Check pool budgets', readOnlyHint: true, openWorldHint: true },
     description:
       'Read-only. Report the current budget/quota status of every configured AI pool. Never runs task CLIs.',
     inputSchema: {
@@ -28,6 +29,7 @@ export const MCP_TOOLS = Object.freeze([
   },
   {
     name: 'pgs_plan',
+    annotations: { title: 'Recommend a pool', readOnlyHint: true, openWorldHint: true },
     description:
       'Read-only. Recommend which pool should handle a task, with fallback order and warnings. Returns a suggested command but never executes it.',
     inputSchema: {
@@ -46,6 +48,7 @@ export const MCP_TOOLS = Object.freeze([
   },
   {
     name: 'pgs_pools',
+    annotations: { title: 'List configured pools', readOnlyHint: true, openWorldHint: true },
     description:
       'Read-only. List the known pools and how each one is configured and probed. Never runs task CLIs.',
     inputSchema: {

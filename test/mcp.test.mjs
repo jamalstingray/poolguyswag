@@ -51,6 +51,9 @@ test('tools/list exposes exactly the three pgs tools', async () => {
   for (const tool of res.result.tools) {
     assert.equal(typeof tool.description, 'string');
     assert.equal(tool.inputSchema.type, 'object');
+    assert.equal(tool.annotations.readOnlyHint, true);
+    assert.equal(tool.annotations.openWorldHint, true);
+    assert.match(tool.annotations.title, /\S/);
   }
 });
 

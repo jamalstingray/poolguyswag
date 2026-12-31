@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- MCP clients can now see a short title and a read-only hint for each of the
+  three tools in `tools/list`.
 - The three MCP tools share a provider reading for 30 seconds, so a plan
   requested just after a budget check needs no second round of probes.
 
