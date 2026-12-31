@@ -1,4 +1,4 @@
-/** Launch npm's Windows Node entry point directly. Never interpret batch text or task arguments. */
+/** Launch npm's Windows entry point directly. Never interpret batch text or task arguments. */
 import { spawn } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
@@ -11,16 +11,27 @@ export function* pathCandidates(name, env, platform) {
   }
 }
 
-// Only accept npm's plain Node launcher with one static, relative script
-// path and no extra flags. Local .bin shims use a parent directory.
-export function npmScript(shim) {
+// A native npm shim has no Node selector. Require the complete npm header
+// and one relative executable with no extra commands or arguments.
+const nativeHeader = [
+  '@ECHO off', 'GOTO start', ':find_dp0', 'SET dp0=%~dp0', 'EXIT /b',
+  ':start', 'SETLOCAL', 'CALL :find_dp0', '',
+].join('\n');
+
+export function npmTarget(shim) {
   if (statSync(shim).size > 16 * 1024) return null;
-  const text = readFileSync(shim, 'utf8').trimEnd();
-  if (!/^[ \t]*SET "_prog=node"\r?$/im.test(text)) return null;
-  const match = /& "%_prog%"[ \t]+"%dp0%\\([^"%:\r\n]+)" %\*$/i.exec(text);
+  const text = readFileSync(shim, 'utf8').trimEnd().replaceAll('\r\n', '\n');
+  const native = text.startsWith(nativeHeader) && text.slice(nativeHeader.length).startsWith('"%dp0%');
+  let match;
+  if (native) {
+    match = /^"%dp0%\\([^"%:\r\n]+\.exe)"[ \t]+%\*$/i.exec(text.slice(nativeHeader.length));
+  } else {
+    if (!/^[ \t]*SET "_prog=node"$/im.test(text)) return null;
+    match = /& "%_prog%"[ \t]+"%dp0%\\([^"%:\r\n]+)" %\*$/i.exec(text);
+  }
   if (!match || /^[\\/]/.test(match[1])) return null;
-  const script = resolve(dirname(shim), ...match[1].split('\\'));
-  return statSync(script, { throwIfNoEntry: false })?.isFile() ? script : null;
+  const target = resolve(dirname(shim), ...match[1].split('\\'));
+  return statSync(target, { throwIfNoEntry: false })?.isFile() ? { target, native } : null;
 }
 
 export function spawnCli(command, args, options) {
@@ -34,8 +45,9 @@ export function spawnCli(command, args, options) {
         continue; // As in which(), skip inaccessible PATH entries.
       }
       if (/\.cmd$/i.test(file)) {
-        const script = npmScript(file);
-        if (script) return spawn(process.execPath, [script, ...args], { ...options, shell: false });
+        const entry = npmTarget(file);
+        if (entry?.native) return spawn(entry.target, args, { ...options, shell: false });
+        if (entry) return spawn(process.execPath, [entry.target, ...args], { ...options, shell: false });
       }
       break; // A native binary or an unsupported wrapper takes precedence.
     }

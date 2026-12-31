@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { execute } from '../src/exec.mjs';
 import { readCodexRateLimits } from '../src/probes/codex.mjs';
 import { runCommand, which } from '../src/probes/proc.mjs';
-import { npmScript } from '../src/spawn-cli.mjs';
+import { npmTarget } from '../src/spawn-cli.mjs';
 import { tempDir } from './helpers.mjs';
 
 const windows = { skip: process.platform !== 'win32' };
@@ -29,7 +29,7 @@ test('only static npm Node shims with an existing target qualify', (t) => {
   const env = install(t, 'example', '');
   const shim = join(env.PATH, 'example.cmd');
   const original = readFileSync(shim, 'utf8');
-  assert.equal(npmScript(shim), join(env.PATH, 'node_modules', 'example', 'cli.cjs'));
+  assert.deepEqual(npmTarget(shim), { target: join(env.PATH, 'node_modules', 'example', 'cli.cjs'), native: false });
   for (const invalid of [
     original.replace('_prog=node', '_prog=python'),
     original.replace('cli.cjs', 'missing.js'),
@@ -38,7 +38,33 @@ test('only static npm Node shims with an existing target qualify', (t) => {
     original + 'echo hello',
   ]) {
     writeFileSync(shim, invalid);
-    assert.equal(npmScript(shim), null);
+    assert.equal(npmTarget(shim), null);
+  }
+});
+
+test('a static native npm shim launches the executable directly with the original arguments', windows, async (t) => {
+  const env = install(t, 'example', '');
+  const shim = join(env.PATH, 'example.cmd');
+  const exe = join(env.PATH, 'node_modules', 'example', 'example.exe');
+  copyFileSync(process.execPath, exe);
+  const launcher = [
+    '@ECHO off', 'GOTO start', ':find_dp0', 'SET dp0=%~dp0', 'EXIT /b',
+    ':start', 'SETLOCAL', 'CALL :find_dp0',
+    '"%dp0%\\node_modules\\example\\example.exe"   %*', '',
+  ].join('\r\n');
+  writeFileSync(shim, launcher);
+  assert.deepEqual(npmTarget(shim), { target: exe, native: true });
+  const result = await runCommand('example', ['-e', 'console.log(JSON.stringify(process.argv.slice(1)))', task], { env });
+  assert.equal(result.code, 0);
+  assert.deepEqual(JSON.parse(result.stdout), [task]);
+  for (const invalid of [
+    launcher.replace('node_modules', '%OTHER%'),
+    launcher.replace('example.exe', 'missing.exe'),
+    launcher.replace('   %*', ' --extra %*'),
+    launcher.replace('SETLOCAL', 'echo other'),
+  ]) {
+    writeFileSync(shim, invalid);
+    assert.equal(npmTarget(shim), null);
   }
 });
 
